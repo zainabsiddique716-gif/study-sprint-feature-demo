@@ -1,5 +1,7 @@
 function formatUptime(seconds) {
-  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) {
+  // BUG (intentional, for CI demo): should be `seconds < 0`, this wrongly
+  // rejects 0 as invalid, breaking the "formats zero seconds" test.
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
     throw new TypeError(`formatUptime expects a non-negative finite number, got: ${seconds}`);
   }
 
