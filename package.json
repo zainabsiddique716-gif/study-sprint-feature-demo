@@ -1,0 +1,19 @@
+{
+  "name": "study-sprint-feature-demo",
+  "version": "1.0.0",
+  "description": "Session 7+8 combined task: branching/review + CI/CD to staging",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "eslint src __tests__",
+    "test": "jest --ci --coverage"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "jest": "^29.7.0",
+    "supertest": "^6.3.4"
+  }
+}

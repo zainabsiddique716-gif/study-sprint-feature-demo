@@ -1,0 +1,42 @@
+name: Deploy to Production
+
+# INTENTIONALLY separate trigger from deploy-staging.yml.
+# workflow_dispatch = a human must go to Actions tab and click "Run workflow",
+# choosing the exact commit/tag to promote. There is no `push` trigger here,
+# so a merge to main can NEVER by itself cause a production deploy.
+#
+# The `environment: production` block additionally lets you require a
+# reviewer approval in GitHub's Settings > Environments before this job
+# is allowed to run, giving a second, independent manual gate.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging_verified:
+        description: 'I have manually verified this build on staging'
+        required: true
+        type: boolean
+
+jobs:
+  deploy-production:
+    if: ${{ inputs.confirm_staging_verified == true }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://study-sprint-demo.up.railway.app
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy to production
+        run: echo "Promoting verified staging build ${{ github.sha }} to production"
+        # Real deploy command goes here, e.g.:
+        #   railway up --service study-sprint-demo --environment production

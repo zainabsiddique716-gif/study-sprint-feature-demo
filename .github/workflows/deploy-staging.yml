@@ -1,0 +1,50 @@
+name: Deploy to Staging
+
+# Deliberately separate from ci.yml's job so staging deploy only ever fires
+# AFTER a merge to main (i.e. after CI has already passed as a required check
+# for that merge). This workflow has no manual trigger and no path to
+# production — it is staging-only by design (see write-up, Part B.8).
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    needs: []
+    environment:
+      name: staging
+      url: https://study-sprint-demo-staging.up.railway.app
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (no-op for this plain Node service, kept for parity with build-based stacks)
+        run: echo "No build step required for plain Node/Express service"
+
+      # Swap this step for the real deploy command of your host, e.g.:
+      #   railway up --service study-sprint-demo --environment staging
+      #   vercel deploy --prebuilt --token=$VERCEL_TOKEN
+      # Kept as a Docker build+run stand-in so this pipeline is runnable
+      # without external staging credentials.
+      - name: Build Docker image
+        run: docker build -t study-sprint-demo:staging .
+
+      - name: Run staging container (smoke deploy)
+        run: |
+          docker run -d -p 3000:3000 --name staging-smoke study-sprint-demo:staging
+          sleep 3
+          curl --fail http://localhost:3000/api/health
+          docker stop staging-smoke
+
+      - name: Deploy notification
+        run: echo "Deployed commit ${{ github.sha }} to staging"
